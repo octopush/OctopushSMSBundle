@@ -1,26 +1,30 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Octopush\Bundle\SMSBundle\DependencyInjection;
 
 use Symfony\Component\Config\Definition\Builder\TreeBuilder;
 use Symfony\Component\Config\Definition\ConfigurationInterface;
-use Symfony\Component\HttpKernel\Kernel;
 
 class Configuration implements ConfigurationInterface
 {
-    public function getConfigTreeBuilder()
+    public function getConfigTreeBuilder(): TreeBuilder
     {
-        if (Kernel::VERSION_ID >= 40200) {
-            $treeBuilder = new TreeBuilder('octopush_sms');
-        } else {
-            $treeBuilder = new TreeBuilder();
-        }
+        $treeBuilder = new TreeBuilder('octopush_sms');
 
-        $root = \method_exists($treeBuilder, 'getRootNode') ? $treeBuilder->getRootNode() : $treeBuilder->root('octopush_sms');
-
-        $root->children()
-            ->scalarNode('user_login')->isRequired()->cannotBeEmpty()->end()
-            ->scalarNode('api_key')->isRequired()->cannotBeEmpty()->end()
+        $treeBuilder->getRootNode()
+            ->children()
+                ->scalarNode('user_login')->isRequired()->cannotBeEmpty()->end()
+                ->scalarNode('api_key')->isRequired()->cannotBeEmpty()->end()
+                ->variableNode('http_options')
+                    ->info('Guzzle request options passed to the client (timeout, proxy, verify...).')
+                    ->defaultValue([])
+                    ->validate()
+                        ->ifTrue(static fn ($value): bool => !\is_array($value))
+                        ->thenInvalid('http_options must be an array of Guzzle request options.')
+                    ->end()
+                ->end()
             ->end()
         ;
 

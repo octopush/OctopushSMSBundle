@@ -1,0 +1,33 @@
+name: Tests
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.1', '8.2', '8.3', '8.4']
+        symfony: ['5.4.*', '6.4.*', '7.4.*', '8.*']
+        exclude:
+          - { php: '8.1', symfony: '7.4.*' }
+          - { php: '8.1', symfony: '8.*' }
+          - { php: '8.2', symfony: '8.*' }
+          - { php: '8.3', symfony: '8.*' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+      - name: Pin the Symfony version
+        run: composer require --no-update "symfony/config:${{ matrix.symfony }}" "symfony/dependency-injection:${{ matrix.symfony }}" "symfony/http-kernel:${{ matrix.symfony }}"
+      - uses: ramsey/composer-install@v3
+      - run: vendor/bin/phpunit
